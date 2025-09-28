@@ -89,6 +89,7 @@ import { PAGE_SIZE_OPTIONS, SERVER_PAGE_SIZE_OPTIONS } from './consts';
 import { updateTableOwnState } from './DataTable/utils/externalAPIs';
 import getScrollBarSize from './DataTable/utils/getScrollBarSize';
 import DateWithFormatter from './utils/DateWithFormatter';
+import Fuse from 'fuse.js';
 
 type ValueRange = [number, number];
 
@@ -258,6 +259,21 @@ function SelectPageSize({
 
 const getNoResultsMessage = (filter: string) =>
   filter ? t('No matching records found') : t('No records found');
+
+// Configure Fuse
+const fuse = new Fuse<DataRecord>([], {
+  keys: ["name"],
+  threshold: 0.3,
+  ignoreLocation: true,
+  isCaseSensitive: false,
+  includeScore: true,
+  useExtendedSearch: true,
+  minMatchCharLength: 1,
+  findAllMatches: true,
+  shouldSort: true,
+  includeMatches: true,
+  distance: 100,
+  location: 0});
 
 export default function TableChart<D extends DataRecord = DataRecord>(
   props: TableChartTransformedProps<D> & {
@@ -1207,7 +1223,7 @@ export default function TableChart<D extends DataRecord = DataRecord>(
     const modifiedOwnState = {
       ...(serverPaginationData || {}),
       searchColumn:
-        serverPaginationData?.searchColumn || searchOptions[0]?.value,
+        serverPaginationData?.searchColumn || fuse.search(searchOptions[0]?.value).map((result) => result.item),
       searchText,
       currentPage: 0, // Reset to first page when searching
     };
